@@ -3,16 +3,16 @@ import { DRUGS, ago, drugCards } from './pets.js';
 import { SERVICE_TILES, SERVICE_ROWS, GOOD_DEEDS, TABS, SPECIES, BREEDS, NO_BREED, PHOTO_ACTIONS,
          TASKS, SHELF } from './data.js';
 import { tileHTML as taskTileHTML, taskSheet, catalogSheet, markSheet, dateSheet, historySheet, markedToast,
-         findDrug, ownPeriod, taskOf, protRows, taskRow, logOf, todayISO, fmtDay, cartQty } from './treat.js';
+         findDrug, taskOf, protRows, taskRow, logOf, todayISO, fmtDay, cartQty } from './treat.js';
 
 /* ═══ состояние ═══════════════════════════════════════════════════════════ */
 
 const KEY = '4lapy-hifi-v1';
-const BLANK = { photo: '', name: '', species: '', breed: '', birth: '', age: '', ageUnit: 'лет', unknownDate: false };
+const BLANK = { photo: '', name: '', species: '', breed: '', birth: '' };
 
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
 const state = { screen: 'empty', pets: [], draft: { ...BLANK }, ...load() };
-state.draft = { ...BLANK, ...state.draft };
+state.draft = Object.fromEntries(Object.entries(BLANK).map(([key, value]) => [key, state.draft?.[key] ?? value]));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 /* Питомцев может быть несколько — на главном они листаются каруселью; всё, что
    открывается с главного (карточка, шторки, отметки), относится к текущему */
@@ -91,7 +91,7 @@ const mockPets = () => {
     { ...BLANK, name: 'Симба', species: 'Кошка', breed: 'Бенгальская', birth: '2024-02-20',
       prot: [r('Кошка', 'Inspector', 40, 30), r('Кошка', 'Elanco Адвантейдж', 10, 30)] },
     /* защита кончается через 3 дня */
-    { ...BLANK, name: 'Кеша', species: 'Птица', breed: 'Волнистый попугай', unknownDate: true, age: '2', ageUnit: 'лет',
+    { ...BLANK, name: 'Кеша', species: 'Птица', breed: 'Волнистый попугай', birth: '2024-09-17',
       prot: [r('Птица', 'Чистотел Спрей', 27, 30)] },
     /* средство без срока повтора */
     { ...BLANK, name: 'Буль', species: 'Рыбка', breed: 'Гуппи', birth: '2025-07-10',
@@ -138,37 +138,17 @@ const nl = s => esc(s).replace(/\n/g, '<br>');
 const el = sel => document.querySelector(sel);
 const REQUIRED = [['name', 'Кличка'], ['species', 'Вид'], ['breed', 'Порода']];
 /* Кадр 9 «Порода выбрана» — кнопка ещё серая, кадр 10 «Всё заполнено» — чёрная:
-   нужна ещё дата рождения или примерный возраст */
+   нужна ещё дата рождения */
 const missing = () => {
   const d = state.draft;
   const m = REQUIRED.filter(([k]) => !d[k]).map(([k]) => k);
-  if (!(d.unknownDate ? parseInt(d.age, 10) > 0 : d.birth)) m.push('birth');
+  if (!d.birth) m.push('birth');
   return m;
 };
 const dirty = () => Object.keys(BLANK).some(k => state.draft[k] !== (state.screen === 'edit' ? (pet() || {})[k] ?? BLANK[k] : BLANK[k]));
 /* Редактирование: «Сохранить изменения» активна, только когда что-то поменяли и всё обязательное на месте */
 const changed = () => dirty() && !missing().length;
 
-const plural = (n, a) => a[n % 10 === 1 && n % 100 !== 11 ? 0
-  : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 1 : 2];
-
-/* Возраст в месяцах — из даты рождения. Формат чипа взят с кадра: «3 года » + «4 мес» */
-const monthsFrom = iso => {
-  if (!iso) return null;
-  const b = new Date(iso), n = new Date();
-  if (isNaN(b)) return null;
-  let m = (n.getFullYear() - b.getFullYear()) * 12 + (n.getMonth() - b.getMonth());
-  if (n.getDate() < b.getDate()) m--;
-  return m < 0 ? null : m;
-};
-const ageFrom = iso => {
-  const m = monthsFrom(iso);
-  if (m === null) return '';
-  const y = Math.floor(m / 12), mm = m % 12;
-  const ys = y ? `${y} ${plural(y, ['год', 'года', 'лет'])}` : '';
-  const ms = mm ? `${mm} мес` : '';
-  return [ys, ms].filter(Boolean).join(' ') || 'меньше месяца';
-};
 const fmtDate = iso => iso ? iso.split('-').reverse().join('.') : '';
 
 /* ═══ общие куски ═════════════════════════════════════════════════════════ */
@@ -262,25 +242,7 @@ const screenForm = () => {
                         icon: 'arrow-down', act: 'open-species' })}
           ${fieldHTML({ key: 'breed', label: 'Порода', req: true, value: d.breed,
                         icon: 'arrow-down', act: 'open-breed' })}
-          ${edit ? (d.unknownDate
-              ? fieldHTML({ key: 'age', label: 'Примерный возраст', value: d.age, act: 'edit-age' })
-              : fieldHTML({ key: 'birth', label: 'Дата рождения', value: fmtDate(d.birth), icon: 'calendar', act: 'edit-birth' })) : `
-          <div class="unknown-block">
-            <div class="unknown-row">
-              <button class="checkbox-row" type="button" data-act="toggle-unknown">
-                <span class="checkbox" aria-checked="${d.unknownDate}">
-                  <img src="icons/check-16.svg" alt=""></span>
-                <span>Незнаю точную дату</span>
-              </button>
-              ${d.unknownDate ? `<span class="seg" role="radiogroup">
-                <button type="button" data-act="unit" data-value="лет" aria-checked="${d.ageUnit !== 'мес'}">лет</button>
-                <button type="button" data-act="unit" data-value="мес" aria-checked="${d.ageUnit === 'мес'}">мес</button>
-              </span>` : ''}
-            </div>
-            ${d.unknownDate
-              ? fieldHTML({ key: 'age', label: 'Примерный возраст', value: d.age, act: 'edit-age' })
-              : fieldHTML({ key: 'birth', label: 'Дата рождения', value: fmtDate(d.birth), icon: 'calendar', act: 'edit-birth' })}
-          </div>`}
+          ${fieldHTML({ key: 'birth', label: 'Дата рождения', value: fmtDate(d.birth), icon: 'calendar', act: 'edit-birth' })}
         </div>
       </div>
     </div>
@@ -295,21 +257,9 @@ const screenForm = () => {
 
 /* ═══ экран 3 · питомец добавлен · кадр 22:9599 ══════════════════════════ */
 
-const ageTagHTML = p => {
-  if (p.unknownDate) {
-    const n = parseInt(p.age, 10);
-    if (!n) return '';
-    const s = p.ageUnit === 'мес' ? `${n} мес` : `${n} ${plural(n, ['год', 'года', 'лет'])}`;
-    return `<span class="age-tag"><b>${esc(s)}</b></span>`;
-  }
-  const m = monthsFrom(p.birth);
-  if (m === null) return '';
-  const y = Math.floor(m / 12), mm = m % 12;
-  if (!y && !mm) return '<span class="age-tag"><b>меньше месяца</b></span>';
-  return `<span class="age-tag">${
-    y ? `<b>${y} ${plural(y, ['год', 'года', 'лет'])}</b>` : ''}${
-    mm ? `<span>${mm} мес</span>` : ''}</span>`;
-};
+const birthDateTagHTML = p => p.birth
+  ? `<span class="birth-date-tag"><b>${esc(fmtDate(p.birth))}</b></span>`
+  : '';
 
 const taskHTML = t => `
   <button class="task" type="button">
@@ -350,7 +300,7 @@ const petSlideHTML = p => `
     <div class="pet-block">
       ${petAvaHTML(p, 'pet-avatar', 'open-pet')}
       <div class="pet-card">
-        ${ageTagHTML(p)}
+        ${birthDateTagHTML(p)}
         <div class="pet-name-block">
           <span class="pet-name" data-act="open-pet"><span>${esc(p.name)}</span>
             <img src="icons/arrow-right-16.svg" alt=""></span>
@@ -461,9 +411,9 @@ function bindDeck() {
 
 const screenPet = () => {
   const p = pet() || {};
-  const born = p.unknownDate ? (p.age ? `${p.age} ${p.ageUnit}` : '') : fmtDate(p.birth);
+  const born = fmtDate(p.birth);
   const items = [['Кличка', p.name], ['Вид', p.species], ['Порода', p.breed],
-    [p.unknownDate ? 'Примерный возраст' : 'Дата рождения', born]].filter(x => x[1]);
+    ['Дата рождения', born]].filter(x => x[1]);
   return `
     <div class="petview">
       <div class="petview__ava">${petAvaHTML(p, 'ph')}</div>
@@ -768,18 +718,13 @@ function renderAlert() {
 
 let panel = null;          // { type, key, q, drug, date, perVal, perUnit }
 let favNames = [];         // «в избранное» — общее для списков препаратов, живёт пока открыт прототип
-/* свой срок: число + единица (как «примерный возраст» в форме питомца) */
-const periodDays = (val, unit) => +val ? (unit === 'мес' ? +val * 30 : +val) : null;
-
 function panelView() {
   const p = pet();
   const { type, key } = panel;
   if (type === 'task') return taskSheet(p, key);
   if (type === 'catalog') return catalogSheet(p, key, panel.q || '', favNames, panel.opts || {});
   if (type === 'mark') return markSheet(p, key, panel.q || '', panel.only, { opts: panel.opts || {}, favs: favNames });
-  if (type === 'date') return dateSheet(p, key, panel.drug, panel.date,
-    { unit: panel.perUnit || 'дн', val: panel.perVal || '', own: !!panel.perOwn },
-    panel.dateText ?? null);
+  if (type === 'date') return dateSheet(panel.drug, panel.date, panel.dateText ?? null);
   if (type === 'history') return historySheet(p, key);
 }
 
@@ -805,7 +750,6 @@ function renderPanel() {
   setChrome(!!screen, !!merged);
   const top = host.querySelector('.psheet__top, .pscreen__scroll'); if (top) top.scrollTop = keep;
   if (hadFocus === 'pq') { const q = el('#pq'); if (q) { q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); } }
-  if (hadFocus === 'pper') { const n = el('#pper'); if (n) n.focus({ preventScroll: true }); }
   if (hadFocus === 'ptext') { const t = el('#ptext'); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); } }
   host.querySelectorAll('.dcard__opts').forEach(row => {
     const upd = () => row.classList.toggle('dcard__opts--fade', row.scrollWidth - row.clientWidth > 2 && row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
@@ -1035,33 +979,10 @@ const ACTIONS = {
   },
   'pick-drug'(btn) {
     const p = pet();
-    const d = findDrug(p.species, btn.dataset.value)
-      || { name: btn.dataset.value, period: (logOf(p).find(t => t.drug === btn.dataset.value) || {}).periodDays,
-           covers: taskOf(p.species, panel.key).parasites.slice(), custom: true };
-    panel = { ...panel, type: 'date', backTo: panel.type === 'task' ? 'task' : 'mark', perVal: '', perUnit: 'дн', perOwn: false, dateText: null,
-      drug: { ...d, covers: d.covers.slice(), ...(btn.dataset.label ? { opt: btn.dataset.label } : {}) }, date: todayISO() };
-    panel.preset = panel.drug.period || null;
-    renderPanel();
-  },
-  /* своё название — «Записать как «…»» (3а.2–3а.4) */
-  'pick-own'() {
-    const p = pet();
-    panel = { ...panel, type: 'date', date: todayISO(), perVal: '', perUnit: 'дн', perOwn: false, dateText: null,
-      drug: { name: panel.q.trim(), period: ownPeriod(p, panel.key),
-              covers: (panel.only || taskOf(p.species, panel.key).parasites).slice(), custom: true } };
-    panel.preset = panel.drug.period || null;
-    renderPanel();
-  },
-  cover(btn) { panel.drug.covers = btn.dataset.value.split(','); renderPanel(); },
-  period(btn) { panel.preset = +btn.dataset.value || null; panel.drug.period = panel.preset; renderPanel(); },
-  'per-own'() {
-    panel.perOwn = !panel.perOwn;
-    panel.drug.period = panel.perOwn ? periodDays(panel.perVal, panel.perUnit) : (panel.preset || null);
-    renderPanel();
-  },
-  'per-unit'(btn) {
-    panel.perUnit = btn.dataset.value;
-    if (panel.perVal) panel.drug.period = periodDays(panel.perVal, panel.perUnit);
+    const d = findDrug(p.species, btn.dataset.value);
+    if (!d) return;
+    panel = { ...panel, type: 'date', backTo: panel.type === 'task' ? 'task' : 'mark', dateText: null,
+      drug: { ...d, ...(btn.dataset.label ? { opt: btn.dataset.label } : {}) }, date: todayISO() };
     renderPanel();
   },
   'quick-date'(btn) { panel.date = btn.dataset.value; panel.dateText = null; renderPanel(); },
@@ -1074,7 +995,6 @@ const ACTIONS = {
     if (panel.dateText != null) return;      /* дата набрана не до конца или такой даты нет */
     const p = pet(); const d = panel.drug;
     const rec = { drug: d.name, date: panel.date, periodDays: d.period || null };
-    if (d.custom) rec.covers = d.covers.slice();
     if (d.opt) rec.opt = d.opt;
     p.prot = logOf(p).slice();
     if (!p.prot.some(t => t.drug === rec.drug && t.date === rec.date)) {
@@ -1189,16 +1109,7 @@ const ACTIONS = {
   'drop-photo'() { state.draft.photo = ''; ios = null; render(); },
 
   'edit-name'(btn) { inlineEdit(btn, 'name', 'Кличка', 'text'); },
-  'edit-age'(btn) { inlineEdit(btn, 'age', 'Примерный возраст', 'text'); },
   'edit-birth'(btn) { inlineEdit(btn, 'birth', 'Дата рождения', 'date'); },
-
-  unit(btn) { state.draft.ageUnit = btn.dataset.value; render(); },
-  'toggle-unknown'() {
-    const d = state.draft;
-    d.unknownDate = !d.unknownDate;
-    if (d.unknownDate) d.birth = ''; else d.age = '';
-    render();
-  },
 
   submit() {
     if (sheet === 'species' || sheet === 'breed') { ACTIONS.apply(); return; }
@@ -1215,7 +1126,6 @@ const ACTIONS = {
 /* Как собрать поле обратно после правки — те же параметры, что в screenForm */
 const FIELD_SPEC = {
   name:  () => ({ key: 'name', label: 'Кличка', req: true, value: state.draft.name, act: 'edit-name' }),
-  age:   () => ({ key: 'age', label: 'Примерный возраст', value: state.draft.age, act: 'edit-age' }),
   birth: () => ({ key: 'birth', label: 'Дата рождения', value: fmtDate(state.draft.birth),
                   icon: 'calendar', act: 'edit-birth' }),
 };
@@ -1296,12 +1206,6 @@ document.addEventListener('input', e => {
     return;
   }
   if (e.target.id === 'pq' && panel) { panel.q = e.target.value; renderPanel(); return; }
-  if (e.target.id === 'pper' && panel) {
-    panel.perVal = e.target.value;
-    panel.drug.period = periodDays(e.target.value, panel.perUnit);
-    renderPanel();
-    return;
-  }
   if (e.target.id !== 'breed-q') return;
   breedQuery = e.target.value;
   const pos = e.target.selectionStart;

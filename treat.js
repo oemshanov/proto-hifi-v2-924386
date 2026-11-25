@@ -511,7 +511,7 @@ export function taskSheet(p, key) {
 
   /* один список без деления по типам: один препарат — одна карточка, дата и статус по последней отметке, остальное в истории */
   const log = logOf(p);
-  const body = drugCards(p, r).map(({ t, d, info }) => cardHTML(d, { date: `Обработали ${fmtDay(t.date)}`, menu: log.indexOf(t), repeat: true,
+  const body = drugCards(p, r).map(({ t, d, info }) => cardHTML(d, { date: `Обработали ${fmtDay(t.date)}`, menu: log.indexOf(t), repeat: !d.custom,
     plate: cardPlate(info), meta: d.custom ? OWN : '' })).join('');
   return screenHTML({ title: SHEET_TITLE, back: 'panel-close',
     right: '<button class="phead__btn" type="button" data-act="history" aria-label="История обработок"><img src="icons/history-24.svg" alt=""></button>',
@@ -542,13 +542,10 @@ export function catalogSheet(p, key, q, favs = [], opts = {}) {
 
 /* ─── 3 · 3 · «Чем обработали» (232:18204, 3а.1–3а.3) ─── */
 
-/* Свой препарат: срок по умолчанию 30 дней, как в кадрах 3а.3–3а.4; там, где график не считаем, — без срока */
-export const ownPeriod = (p, key) => typicalPeriod(p.species, key) ? 30 : null;
-
 export function markSheet(p, key, q, only, ui = {}) {
   const hits = d => !only || d.covers.some(c => only.includes(c));
   const all = drugsFor(p.species, key).filter(hits);
-  const recent = recentDrugs(p, key).filter(x => hits(x.drug));
+  const recent = recentDrugs(p, key).filter(x => !x.drug.custom && hits(x.drug));
   const chosen = ui.opts || {}, favs = ui.favs || [];
   /* какой вариант выбран: сам пользователь → вариант прошлой записи → первый */
   const selOf = d => chosen[d.name] ?? Math.max(0, d.opt && d.opts ? d.opts.indexOf(d.opt) : 0);
@@ -557,14 +554,7 @@ export function markSheet(p, key, q, only, ui = {}) {
   if (q) {
     const pool = [...recent.map(x => x.drug), ...all.filter(d => !recent.some(x => x.drug.name === d.name))];
     const list = found(pool, q);
-    const per = ownPeriod(p, key);
-    body = `${list.length ? list.map(card).join('') : notFound(q)}
-      <div class="vcard vcard--mark vcard--own">
-        <span class="vcard__photo"><img class="own" src="icons/plus-24.svg" alt=""></span>
-        <span class="vcard__name">Записать как «${esc(q)}»</span>
-        <span class="vcard__rate">${per ? up(perText(per)) : 'Без срока повтора'}</span>
-        <button class="vcard__buy" type="button" data-act="pick-own">Добавить</button>
-      </div>`;
+    body = list.length ? list.map(card).join('') : notFound(q);
   } else {
     const rest = all.filter(d => !recent.some(x => x.drug.name === d.name));
     body = `${recent.length ? `<p class="plabel">Ранее обрабатывали</p>
@@ -575,7 +565,7 @@ export function markSheet(p, key, q, only, ui = {}) {
   return screenHTML({ title: 'Чем обработали', search: searchHTML('Найти препарат', q), body: `<div class="plist--grid plist--mark">${body}</div>` });
 }
 
-/* ─── 3 · 4 · дата обработки (232:19517), свой препарат (235:2), срок вручную (844:12602) ─── */
+/* ─── 3 · 4 · дата обработки (232:19517) ─── */
 
 const dmy = iso => iso.split('-').reverse().join('.');
 export function dateResult(d, date) {
@@ -586,30 +576,11 @@ export function dateResult(d, date) {
   return `Защита будет действовать до ${fmtDay(info.next)}`;
 }
 
-/* Срок действия своего препарата — выбирает пользователь: у введённого вручную его взять неоткуда (ОС клиента 24.09) */
-const PERIODS = [['30 дней', 30], ['90 дней', 90], ['180 дней', 180]];
-
-export function dateSheet(p, key, d, date, per = { unit: 'дн', val: '', own: false }, dtext = null) {
+export function dateSheet(d, date, dtext = null) {
   const quick = [['Сегодня', 0], ['Вчера', 1]];   /* «Неделю назад» убрали (ОС клиента 28.09): любая другая дата — вводом или в календаре */
   const typing = dtext !== null;                   /* дата набирается руками и ещё не принята */
   return screenHTML({ title: 'Обработка', cls: 'pscreen__scroll--form', bottom: { h: 80, html: btnDark('save-mark', typing ? 'Отметить' : `Отметить ${fmtDay(date)}`, typing) }, body: `
-        ${cardHTML(d, { buy: false, center: true, meta: d.custom ? OWN : '' })}
-        ${d.custom ? `<div class="dblock">
-          <div class="dblock__head"><p class="dblock__label">Срок действия препарата</p>
-            <button class="checkbox-row" type="button" data-act="per-own">
-              <span class="checkbox" aria-checked="${per.own}"><img src="icons/check-16.svg" alt=""></span>
-              <span>Вручную</span></button>
-          </div>
-          ${per.own ? `<div class="dnum-row">
-            <label class="dnum"><span class="dnum__l">Повторить через</span>
-              <input id="pper" type="number" inputmode="numeric" min="1" max="999" placeholder="—" value="${esc(per.val)}"></label>
-            <span class="seg" role="radiogroup">
-              <button type="button" data-act="per-unit" data-value="дн" aria-checked="${per.unit !== 'мес'}">дней</button>
-              <button type="button" data-act="per-unit" data-value="мес" aria-checked="${per.unit === 'мес'}">мес</button>
-            </span>
-          </div>` : `<div class="chips">${PERIODS.map(([t, v]) => `<button class="chip" type="button" data-act="period"
-            data-value="${v}" aria-pressed="${d.period === v}">${t}</button>`).join('')}</div>`}
-          </div>` : ''}
+        ${cardHTML(d, { buy: false, center: true })}
         <div class="dblock"><p class="dblock__label">Когда обработали</p>
           <div class="dinput" data-invalid="${typing && dtext.length === 10}">
             <label class="dinput__text"><small>Дата обработки</small>
@@ -636,7 +607,7 @@ export function historySheet(p, key) {
     const head = y !== year ? `<p class="hyear${first ? '' : ' hyear--next'}">${y}</p>` : '';
     year = y; first = false;
     const d = drugOfRecord(p, t);
-    return head + cardHTML(d, { date: `Обработали ${fmtDayNoYear(t.date)}`, del: log.indexOf(t), repeat: true, meta: d.custom ? OWN : '' });
+    return head + cardHTML(d, { date: `Обработали ${fmtDayNoYear(t.date)}`, del: log.indexOf(t), repeat: !d.custom, meta: d.custom ? OWN : '' });
   }).join('');
   return screenHTML({ title: 'История обработок', body: `
     <div class="plist">${body || '<p class="pempty">Записей пока нет</p>'}</div>` });
