@@ -257,9 +257,27 @@ const screenForm = () => {
 
 /* ═══ экран 3 · питомец добавлен · кадр 22:9599 ══════════════════════════ */
 
-const birthDateTagHTML = p => p.birth
-  ? `<span class="birth-date-tag"><b>${esc(fmtDate(p.birth))}</b></span>`
-  : '';
+const plural = (n, a) => a[n % 10 === 1 && n % 100 !== 11 ? 0
+  : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 1 : 2];
+
+/* Возраст в месяцах — из даты рождения. Формат чипа взят с кадра: «3 года » + «4 мес» */
+const monthsFrom = iso => {
+  if (!iso) return null;
+  const [year, month, day] = iso.split('-').map(Number);
+  const n = new Date();
+  let m = (n.getFullYear() - year) * 12 + (n.getMonth() - (month - 1));
+  if (n.getDate() < day) m--;
+  return m < 0 ? null : m;
+};
+const ageTagHTML = p => {
+  const m = monthsFrom(p.birth);
+  if (m === null) return '';
+  const y = Math.floor(m / 12), mm = m % 12;
+  if (!y && !mm) return '<span class="age-tag"><b>меньше месяца</b></span>';
+  return `<span class="age-tag">${
+    y ? `<b>${y} ${plural(y, ['год', 'года', 'лет'])}</b>` : ''}${
+    mm ? `<span>${mm} мес</span>` : ''}</span>`;
+};
 
 const taskHTML = t => `
   <button class="task" type="button">
@@ -300,7 +318,7 @@ const petSlideHTML = p => `
     <div class="pet-block">
       ${petAvaHTML(p, 'pet-avatar', 'open-pet')}
       <div class="pet-card">
-        ${birthDateTagHTML(p)}
+        ${ageTagHTML(p)}
         <div class="pet-name-block">
           <span class="pet-name" data-act="open-pet"><span>${esc(p.name)}</span>
             <img src="icons/arrow-right-16.svg" alt=""></span>

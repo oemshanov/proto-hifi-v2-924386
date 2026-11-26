@@ -364,9 +364,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 
 .pet-card { background: var(--mono-white); border-radius: 20px;
   padding: 41px 16px 16px; display: flex; flex-direction: column; align-items: center; }
-.birth-date-tag { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 8px;
+.age-tag { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 8px;
   background: var(--mono-bg); border-radius: 20px; white-space: nowrap; font: var(--t-9-semi); }
-.birth-date-tag b { font-weight: 600; }
+.age-tag b { font-weight: 600; }
+.age-tag span { color: var(--mono-text-2); }
 
 .pet-name-block { display: flex; flex-direction: column; align-items: center;
   gap: 4px; margin-top: 12px; }
