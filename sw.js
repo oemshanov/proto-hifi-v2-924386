@@ -2,10 +2,10 @@
    без сети. Версию CACHE менять при каждой выкатке — иначе у проверяющего
    останется старая сборка, и он найдёт уже исправленные баги. */
 
-const CACHE = '4lapy-hifi-20261126112650';
+const CACHE = '4lapy-hifi-20261201062028';
 const SHELL = [
   './', 'index.html', 'styles.css', 'fonts.css', 'tokens.css', 'app.js', 'data.js', 'pets.js', 'treat.js', 'tab-icons.js',
-  'manifest.webmanifest',
+  'manifest.webmanifest', 'img/drug-search-empty.png',
   'fonts/SuisseIntl-Regular.woff2', 'fonts/SuisseIntl-Book.woff2',
   'fonts/SuisseIntl-Medium.woff2', 'fonts/SuisseIntl-SemiBold.woff2',
   'fonts/SuisseIntl-Bold.woff2',

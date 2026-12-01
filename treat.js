@@ -1,10 +1,10 @@
 /* Секции 2–4 карты юзкейсов: плитки задач, шторка задачи, «Чем обработали», дата,
-   каталог, история, карточка питомца. Логика — pets.js (из лоу-фай), разметка —
+   каталог, карточка питомца. Логика — pets.js (из лоу-фай), разметка —
    по кадрам Figma (номера кадров у каждого куска). */
 
 import { protRows, taskOf, drugsFor, findDrug, typicalPeriod, PARASITE, IMG,
          taskRow, taskGroups, drugCards, recentDrugs, alsoNote, recCovers, logOf, treatmentInfo,
-         drugOfRecord, fmtDay, fmtDayNoYear, daysWord, plural, todayISO, ago, parasitesOf, parasitesList,
+         fmtDay, fmtDayNoYear, daysWord, plural, todayISO, ago, parasitesOf, parasitesList,
          parasitesName, up, perText, rubles } from './pets.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -54,7 +54,7 @@ function tileA(p, r) {
         <span class="prow"><span class="prow__name">${esc(up(PARASITE[x.par].name))}</span>${rowState(x)}</span>`).join('')}
       </span>
       <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}">
-        <img src="icons/plus-20.svg" alt="">Отметить обработку</span>
+        <img src="icons/plus-20.svg" alt="">Отметить новую обработку</span>
     </div>`;
 }
 
@@ -101,7 +101,7 @@ function tileB(p, r) {
       </span>
       <span class="pb2__chips">${r.parts.map(chip).join('')}</span>
       <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}">
-        <img src="icons/plus-20.svg" alt="">Отметить обработку</span>
+        <img src="icons/plus-20.svg" alt="">Отметить новую обработку</span>
     </div>`;
 }
 
@@ -123,7 +123,7 @@ function tileC(p, r) {
     <div class="pblock${r.parts.length === 1 ? ' pblock--one' : ''}" role="button" tabindex="0" data-act="task" data-value="${r.key}">
       <span class="pblock__rows">${r.parts.map(row).join('')}</span>
       <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}">
-        <img src="icons/plus-20.svg" alt="">Отметить обработку</span>
+        <img src="icons/plus-20.svg" alt="">Отметить новую обработку</span>
     </div>`;
 }
 
@@ -143,7 +143,7 @@ function tileD(p, r) {
   if (r.empty) return `
     <div class="pb4 pb4--empty" role="button" tabindex="0" data-act="task" data-value="${r.key}">
       <span class="pb4__empty"><b>Препараты ещё не отмечали</b><small>Отметьте, чем обработали, — покажем, сколько действует защита, и напомним о повторе</small></span>
-      <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить обработку</span>
+      <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить новую обработку</span>
     </div>`;
   const rank = g => (g.info ? g.info.days : 1e4);
   const groups = taskGroups(p, r).sort((a, b) => rank(a) - rank(b));
@@ -164,7 +164,7 @@ function tileD(p, r) {
     <div class="pb4" role="button" tabindex="0" data-act="task" data-value="${r.key}">
       <span class="pb4__list">${groups.slice(0, 2).map(row).join('')}</span>
       ${r.missing.length ? `<span class="pb4__gap">${esc(up(parasitesOf(r.missing.map(x => x.par))))} — не отмечали</span>` : more > 0 ? `<span class="pb4__gap">и ещё ${more} ${plural(more, 'препарат', 'препарата', 'препаратов')}</span>` : ''}
-      <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить обработку</span>
+      <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить новую обработку</span>
     </div>`;
 }
 
@@ -199,7 +199,7 @@ function tileE(p, r) {
       <span class="pb5__head"><b>Обработка от паразитов</b>
         <span class="pb5__phs">${drugs.filter(d => IMG(d.img)).slice(0, 3).map(ph).join('')}</span></span>
       <span class="qcells">${r.parts.map(row).join('')}</span>
-      <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить обработку</span>
+      <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить новую обработку</span>
     </div>`;
 }
 
@@ -310,7 +310,7 @@ function tileK(p, r) {
         ${side}
       </span>
       ${sub && !r.empty ? `<small class="pbk__sub">${esc(sub)}</small>` : ''}
-      <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить обработку</span>
+      <span class="task__btn pblock__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить новую обработку</span>
     </div>`;
 }
 
@@ -330,7 +330,7 @@ const widgetPhoto = ({ d, info }) => {
     : '<i class="pw__mark pw__mark--soon"><img src="icons/clock-due-12.svg" alt=""></i>';
   return `<span class="pw__ph">${IMG(d.img) ? `<img src="${IMG(d.img)}" alt="">` : PILL}${mark}</span>`;
 };
-const widgetBtn = r => `<span class="task__btn pw__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить обработку</span>`;
+const widgetBtn = r => `<span class="task__btn pw__btn" role="button" data-act="quick-mark" data-value="${r.key}"><img src="icons/plus-20.svg" alt="">Отметить новую обработку</span>`;
 function tileWidget(p, r) {
   const cards = drugCards(p, r), n = cards.length;
   if (!n) return `
@@ -354,23 +354,6 @@ function tileWidget(p, r) {
 }
 
 export const tileHTML = (p, r) => ({ a: tileA, b: tileB, c: tileC, d: tileD, e: tileE, f: tileF, g: tileG, h: tileH, i: tileI, k: tileK }[new URLSearchParams(location.search).get('v')] || tileWidget)(p, r);
-
-/* ─── строки шторки (правила лоу-фай) ─── */
-
-function sheetLine(r) {
-  if (r.empty) return 'Обработку ещё не отмечали';
-  if (r.partial) {
-    const ok = r.covered.filter(x => x.info)
-      .map(x => `${PARASITE[x.par].name} — ${x.info.days < 0 ? `срок вышел ${fmtDay(x.info.next)}`
-        : x.info.days === 0 ? 'срок сегодня' : `до ${fmtDay(x.info.next)}`}`).join(', ');
-    const gap = `${parasitesOf(r.missing.map(x => x.par))} не обрабатывали`;
-    return ok ? `${up(ok)} · ${gap}` : up(gap);
-  }
-  if (!r.next) return `Обработали ${fmtDay(r.t.date)} · срок повтора не считаем`;
-  if (r.overdue) return `Срок вышел ${daysWord(-r.days)} назад`;
-  if (r.days === 0) return 'Срок подошёл сегодня';
-  return `Защита действует до ${fmtDay(r.next)}`;
-}
 
 /* ─── карточка препарата · * cart-card (224:170) ─── */
 
@@ -449,12 +432,11 @@ const vcardHTML = (d, fav, sel = 0) => {
   </div>`;
 };
 
-export function cardHTML(d, { date, del, menu, meta, buy = true, center, act, repeat, fav, plate } = {}) {
-  const top = date || del != null || menu != null ? `<span class="dcard__top">
+export function cardHTML(d, { date, del, meta, buy = true, center, act, repeat, fav, plate } = {}) {
+  const top = date || del != null ? `<span class="dcard__top">
       ${date ? `<span class="dcard__date">${esc(date)}</span>` : ''}
-      ${del != null ? `<span class="dcard__del" role="button" data-act="del-rec" data-value="${del}" aria-label="Удалить обработку">
-        <img src="icons/trash-20.svg" alt=""></span>` : ''}${menu != null ? `<span class="dcard__del" role="button" data-act="card-menu" data-value="${menu}" aria-label="Ещё">
-        <img src="icons/more-24-grey.svg" alt=""></span>` : ''}</span>${plate || ''}` : '';
+      ${del != null ? `<button class="dcard__del" type="button" data-act="del-rec" data-value="${del}" aria-label="Удалить обработку">
+        <img src="icons/trash-20-dark.svg" alt=""></button>` : ''}</span>${plate || ''}` : '';
   const tag = act ? 'button' : 'div';
   return `<${tag} class="dcard${center ? ' dcard--center' : ''}${fav != null ? ' dcard--fav' : ''}"${act ? ` type="button" data-act="${act.name}" data-value="${esc(act.value)}"` : ''}>
     ${fav != null ? favHTML(d, fav) : ''}
@@ -482,12 +464,12 @@ const btnDark = (act, text, off = false) =>
 
 /* Экран: шапка кита лежит поверх списка, список уходит под неё и под таб-бар — в скруглениях виден контент.
    От шапки до первого элемента 8, как в корзине и каталоге клиента. Нижний блок сливается с таб-баром в одну подложку */
-const screenHTML = ({ title, back = 'panel-back', right = '', search = '', bottom = '', body, cls = '' }) => ({ screen: true, merged: !!bottom, html: `
+const screenHTML = ({ title, back = 'panel-back', search = '', bottom = '', body, cls = '' }) => ({ screen: true, merged: !!bottom, html: `
   <div class="pscreen__scroll ${cls}${search ? ' pscreen__scroll--search' : ''}"${bottom ? ` style="--pbottom:${bottom.h}px"` : ''}>${body}</div>
   <div class="phead">
     <div class="phead__bar">
       <button class="phead__btn" type="button" data-act="${back}" aria-label="Назад"><img src="icons/arrow-back-24.svg" alt=""></button>
-      <h2>${esc(title)}</h2>${right || '<span class="phead__btn"></span>'}
+      <h2>${esc(title)}</h2><span class="phead__btn"></span>
     </div>${search}
   </div>${bottom ? `<div class="pbottom">${bottom.html}</div>` : ''}` });
 
@@ -503,20 +485,20 @@ const cardPlate = (info) => !info ? '<span class="badge badge--none">без ср
 export function taskSheet(p, key) {
   const r = taskRow(p, taskOf(p.species, key));
   /* обработок нет — короткая шторка с двумя кнопками: показывать нечего */
-  if (r.empty) return { hug: true, html: `
+  const cards = drugCards(p, r);
+  if (!cards.length) return { hug: true, html: `
     <div class="psheet__top">${grab}
-      <div class="psheet__head">${titleHTML(SHEET_TITLE)}<p class="psheet__line">${sheetLine(r)}</p></div>
+      <div class="psheet__head">${titleHTML(SHEET_TITLE)}<p class="psheet__line">Обработку ещё не отмечали</p></div>
     </div>
-    ${bottomHTML(btnSoft('catalog', 'Купить препарат') + btnDark('mark', 'Отметить обработку'))}` };
+    ${bottomHTML(btnSoft('catalog', 'Купить препарат') + btnDark('mark', 'Отметить новую обработку'))}` };
 
-  /* один список без деления по типам: один препарат — одна карточка, дата и статус по последней отметке, остальное в истории */
+  /* один список без деления по типам: один препарат — одна карточка, дата и статус по последней отметке */
   const log = logOf(p);
-  const body = drugCards(p, r).map(({ t, d, info }) => cardHTML(d, { date: `Обработали ${fmtDay(t.date)}`, menu: log.indexOf(t), repeat: !d.custom,
+  const body = cards.map(({ t, d, info }) => cardHTML(d, { date: `Обработали ${fmtDay(t.date)}`, del: log.indexOf(t), repeat: !d.custom,
     plate: cardPlate(info), meta: d.custom ? OWN : '' })).join('');
   return screenHTML({ title: SHEET_TITLE, back: 'panel-close',
-    right: '<button class="phead__btn" type="button" data-act="history" aria-label="История обработок"><img src="icons/history-24.svg" alt=""></button>',
     body: `<div class="plist">${body}</div>`,
-    bottom: { h: 116, html: btnSoft('catalog', 'Купить препарат') + btnDark('mark', 'Отметить обработку') } });
+    bottom: { h: 116, html: btnSoft('catalog', 'Купить препарат') + btnDark('mark', 'Отметить новую обработку') } });
 }
 
 /* ─── поиск ─── */
@@ -550,17 +532,22 @@ export function markSheet(p, key, q, only, ui = {}) {
   /* какой вариант выбран: сам пользователь → вариант прошлой записи → первый */
   const selOf = d => chosen[d.name] ?? Math.max(0, d.opt && d.opts ? d.opts.indexOf(d.opt) : 0);
   const card = d => listCardHTML(d, { sel: selOf(d), fav: favs.includes(d.name) });
+  const query = q.trim();
   let body;
-  if (q) {
-    const pool = [...recent.map(x => x.drug), ...all.filter(d => !recent.some(x => x.drug.name === d.name))];
-    const list = found(pool, q);
-    body = list.length ? list.map(card).join('') : notFound(q);
+  if (query) {
+    const previouslyUsed = new Map(recent.map(x => [x.drug.name, x.drug]));
+    const list = found(all, query);
+    body = list.length ? list.map(d => card(previouslyUsed.get(d.name) || d)).join('') : notFound(query);
+  } else if (recent.length) {
+    body = `<p class="plabel">Ранее обрабатывали</p>${recent.map(x => card(x.drug)).join('')}`;
   } else {
-    const rest = all.filter(d => !recent.some(x => x.drug.name === d.name));
-    body = `${recent.length ? `<p class="plabel">Ранее обрабатывали</p>
-        ${recent.map(x => card(x.drug)).join('')}` : ''}
-      ${recent.length && rest.length ? '<p class="plabel plabel--gap">Все препараты</p>' : ''}
-      ${rest.map(card).join('')}`;
+    body = `<div class="search-start">
+      <img src="img/drug-search-empty.png" width="200" height="200" alt="">
+      <div class="search-start__copy">
+        <p>Введите название препарата</p>
+        <p class="search-start__note">После первой отметки здесь появится список использованных препаратов.</p>
+      </div>
+    </div>`;
   }
   return screenHTML({ title: 'Чем обработали', search: searchHTML('Найти препарат', q), body: `<div class="plist--grid plist--mark">${body}</div>` });
 }
@@ -593,24 +580,6 @@ export function dateSheet(d, date, dtext = null) {
             data-value="${ago(n)}" aria-pressed="${!typing && date === ago(n)}">${t}</button>`).join('')}</div>
         </div>
         <p class="psheet__line"${typing ? ' hidden' : ''}>${dateResult(d, date)}</p>` });
-}
-
-/* ─── 4 · 1а.1 · история (224:186): все обработки по датам, без фильтра (чекбокс «Только разные препараты» отклонён 02.11) ─── */
-
-export function historySheet(p, key) {
-  const r = taskRow(p, taskOf(p.species, key));
-  const log = logOf(p);
-  let rows = r.log.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-  let year = null, first = true;
-  const body = rows.map(t => {
-    const y = t.date.slice(0, 4);
-    const head = y !== year ? `<p class="hyear${first ? '' : ' hyear--next'}">${y}</p>` : '';
-    year = y; first = false;
-    const d = drugOfRecord(p, t);
-    return head + cardHTML(d, { date: `Обработали ${fmtDayNoYear(t.date)}`, del: log.indexOf(t), repeat: !d.custom, meta: d.custom ? OWN : '' });
-  }).join('');
-  return screenHTML({ title: 'История обработок', body: `
-    <div class="plist">${body || '<p class="pempty">Записей пока нет</p>'}</div>` });
 }
 
 /* Тост после отметки (ОС клиента 28.10) */

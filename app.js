@@ -1,8 +1,8 @@
 import { TAB_ICONS } from './tab-icons.js';
-import { DRUGS, ago, drugCards } from './pets.js';
+import { DRUGS, ago } from './pets.js';
 import { SERVICE_TILES, SERVICE_ROWS, GOOD_DEEDS, TABS, SPECIES, BREEDS, NO_BREED, PHOTO_ACTIONS,
          TASKS, SHELF } from './data.js';
-import { tileHTML as taskTileHTML, taskSheet, catalogSheet, markSheet, dateSheet, historySheet, markedToast,
+import { tileHTML as taskTileHTML, taskSheet, catalogSheet, markSheet, dateSheet, markedToast,
          findDrug, taskOf, protRows, taskRow, logOf, todayISO, fmtDay, cartQty } from './treat.js';
 
 /* ═══ состояние ═══════════════════════════════════════════════════════════ */
@@ -732,7 +732,7 @@ function renderAlert() {
     </div>`;
 }
 
-/* ═══ большая шторка: задача, каталог, «Чем обработали», дата, история ════ */
+/* ═══ большая шторка: задача, каталог, «Чем обработали», дата ════ */
 
 let panel = null;          // { type, key, q, drug, date, perVal, perUnit }
 let favNames = [];         // «в избранное» — общее для списков препаратов, живёт пока открыт прототип
@@ -743,7 +743,6 @@ function panelView() {
   if (type === 'catalog') return catalogSheet(p, key, panel.q || '', favNames, panel.opts || {});
   if (type === 'mark') return markSheet(p, key, panel.q || '', panel.only, { opts: panel.opts || {}, favs: favNames });
   if (type === 'date') return dateSheet(panel.drug, panel.date, panel.dateText ?? null);
-  if (type === 'history') return historySheet(p, key);
 }
 
 let panelShown = '';
@@ -986,7 +985,6 @@ const ACTIONS = {
   /* кнопка на виджете — сразу «Чем обработали», минуя шторку задачи */
   'quick-mark'(btn) { panel = { type: 'mark', key: btn.dataset.value, q: '', only: null, fromWidget: true }; renderPanel(); },
   mark(btn) { panel = { type: 'mark', key: panel.key, q: '', only: btn.dataset.value ? btn.dataset.value.split(',') : null }; renderPanel(); },
-  history() { panel = { type: 'history', key: panel.key }; renderPanel(); },
   'q-clear'() { panel.q = ''; renderPanel(); },
   /* вариант карточки (вес питомца): выбираем чипом, подтверждаем «Добавить» (ОС клиента 27.10) */
   opt(btn) { panel.opts = { ...(panel.opts || {}), [btn.dataset.value]: Number(btn.dataset.i) }; renderPanel(); },
@@ -1028,40 +1026,21 @@ const ACTIONS = {
     if (q > 0) cartQty.set(n, q); else cartQty.delete(n);
     renderPanel();
   },
-  /* корзина у записи — в шторке и в истории (1а.2) */
-  /* Подтверждение удаления одно — из истории и из «⋯» (05.11). «Отметка» клиенту непонятна — говорим «обработка».
-     Учитывается в «Ближайшей обработке» (показана карточкой) — удалится и оттуда; любая другая — только из истории */
-  'del-rec'(btn) { ACTIONS['del-confirm'](+btn.dataset.value); },
-  'del-confirm'(idx) {
-    const p = pet(), t = logOf(p)[idx];
-    if (!t) return;
-    const counted = drugCards(p, taskRow(p, taskOf(p.species, panel.key))).some(c => c.t === t);
-    ios = { kind: 'alert', idx, title: 'Удалить обработку?',
-      text: `Обработка от ${fmtDay(t.date)} препаратом ${t.drug} удалится из истории${counted ? ' и не будет учитываться в «Ближайшей обработке»' : ''}`,
+  'del-rec'(btn) {
+    const p = pet(), record = logOf(p)[Number(btn.dataset.value)];
+    if (!record) return;
+    ios = { kind: 'alert', record, title: 'Удалить обработку?',
+      text: `Обработка от ${fmtDay(record.date)} удалится.`,
       actions: [{ t: 'Удалить', act: 'del-rec-ok' }, { t: 'Оставить', act: 'ios-close', bold: true }] };
     renderIOS();
   },
-  /* «⋯» на карточке экрана задачи — одно меню для любого срока (02.11) */
-  'card-menu'(btn) {
-    const t = logOf(pet())[+btn.dataset.value];
-    if (!t) return;
-    alert_ = { idx: +btn.dataset.value, title: 'Убрать препарат из списка?',
-      text: 'Обработка останется в истории. Если отметили по ошибке — удалите её: она пропадёт и из истории', art: 'img/remove-pets.png', icon: true,
-      main: ['mute-drug', 'Убрать из списка'], second: ['card-del', 'Удалить обработку'] };   /* дата видна на карточке над шторкой — на кнопке не повторяем */
-    renderAlert();
-  },
-  'mute-drug'() {
-    const p = pet(), t = logOf(p)[alert_.idx];
-    p.mute = { ...(p.mute || {}), [t.drug]: t.date };
-    alert_ = null; render(); toast('Убрали из списка');
-  },
-  'card-del'() { const i = alert_.idx; alert_ = null; renderAlert(); ACTIONS['del-confirm'](i); },   /* после шторки — то же подтверждение, что в истории */
   'del-rec-ok'() {
-    const p = pet();
-    p.prot = logOf(p).filter((_, i) => i !== ios.idx);
-    const fromCard = ios.from === 'card'; ios = null;
-    if (panel && panel.type === 'history' && !taskRow(p, taskOf(p.species, panel.key)).log.length) panel = { type: 'task', key: panel.key };
-    render(); toast('Удалили обработку');
+    const p = pet(), record = ios?.record;
+    if (!logOf(p).includes(record)) return;
+    p.prot = logOf(p).filter(t => t !== record);
+    ios = null;
+    render();
+    toast('Удалили обработку');
   },
   'ios-close'() { ios = null; renderIOS(); },
 

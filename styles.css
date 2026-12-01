@@ -603,7 +603,6 @@ button.part__empty { display: block; width: 100%; background: none; cursor: poin
 
 .plist { display: flex; flex-direction: column; gap: 8px; }
 .plabel { font: var(--t-12-reg); color: var(--mono-text-2); margin: 0; }
-.plabel--gap { padding-top: 12px; }
 .pempty { font: var(--t-12-reg); color: var(--mono-text-2); text-align: center; margin: 0; }
 .addrow { display: flex; align-items: center; gap: 12px; padding: 16px 12px; background: var(--mono-bg);
   border-radius: 20px; text-align: left; width: 100%; }
@@ -657,8 +656,6 @@ button.part__empty { display: block; width: 100%; background: none; cursor: poin
 
 /* история */
 .hcheck { display: flex; align-items: center; gap: 12px; text-align: left; font: var(--t-14-reg); }
-.hyear { font: 600 14px/16px var(--font); padding-bottom: 4px; margin: 0; }
-.hyear--next { padding-top: 16px; }
 
 /* ─── уведомление сверху · 106:7935 ─── */
 .toast { left: 0; right: 0; top: 0; padding: 0; border-radius: 0 0 20px 20px; background: var(--mono-white);
@@ -1223,8 +1220,6 @@ button.part__empty { display: block; width: 100%; background: none; cursor: poin
 .dnum { height: 44px; }
 /* история */
 .hcheck.checkbox-row { width: 100%; height: 24px; padding: 0 20px; margin-bottom: 24px; }
-.hyear { padding: 0 20px 4px; }
-.hyear--next { padding-top: 16px; }
 .pscreen .plist { gap: 8px; }
 .dcard__btns--two .pill.pill--off span:first-child { color: var(--mono-text-2); }
 .pet-card:has(.pw) .tasks { padding: 0 4.5px; }
@@ -1239,10 +1234,14 @@ button.part__empty { display: block; width: 100%; background: none; cursor: poin
 /* две кнопки экрана задачи — компактные, 40 (850:91211); главная кнопка экрана даты остаётся 56 */
 .pbottom:has(.btn-icon--soft) { gap: 12px; }
 .pbottom:has(.btn-icon--soft) .btn-icon { height: 40px; padding-top: 0; padding-bottom: 0; }
-.plabel--gap { padding-top: 12px; }   /* «Все препараты» — граница после «Ранее обрабатывали» */
 /* «Чем обработали» — сетка плиток, как в поиске приложения; подписи и «Записать как» на всю ширину */
-.plist--mark > .plabel, .plist--mark > .pempty, .plist--mark > .addrow { grid-column: 1 / -1; }
+.plist--mark > .plabel, .plist--mark > .pempty, .plist--mark > .search-start { grid-column: 1 / -1; }
 .plist--mark > .plabel { padding-bottom: 4px; }
+.search-start { display: grid; justify-items: center; gap: 18px; padding: 38px 20px 24px; text-align: center; }
+.search-start img { display: block; max-width: 100%; height: auto; }
+.search-start p { margin: 0; font: 600 18px/22px var(--font); }
+.search-start__copy { display: grid; gap: 4px; max-width: 262px; }
+.search-start .search-start__note { font: var(--t-12-reg); }
 .vcard--mark .vcard__name { margin-bottom: 12px; }
 .vcard--mark .vcard__opts { margin: 0 0 12px; }
 .vcard--mark .vcard__rate { justify-content: flex-start; margin-bottom: 10px; }
@@ -1257,7 +1256,6 @@ button.part__empty { display: block; width: 100%; background: none; cursor: poin
 
 /* меню «⋯» карточки: удаление отметки — красным, как деструктивное действие iOS */
 .ios-sheet__card button.danger { color: #FF3B30; }
-.dcard__del img[src*="more"] { width: 20px; height: 20px; }
 /* шторка действий поверх экрана сценария и таб-бара */
 #alert:not([hidden]) { position: absolute; inset: 0; z-index: 50; }
 
